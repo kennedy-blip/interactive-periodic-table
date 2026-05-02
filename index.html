@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Periodic Table</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        header p {
+            color: #8892b0;
+            font-size: 1.1rem;
+        }
+
+        .filter-section {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            color: #1a1a2e;
+            transform: translateY(-2px);
+        }
+
+        .search-box {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            padding: 12px 25px;
+            width: 300px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .search-box input::placeholder {
+            color: #8892b0;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #00d9ff;
+        }
+
+        .periodic-table {
+            display: grid;
+            grid-template-columns: repeat(18, 1fr);
+            gap: 5px;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .element {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            min-width: 50px;
+            min-height: 50px;
+        }
+
+        .element:hover {
+            transform: scale(1.15);
+            z-index: 10;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .element .atomic-number {
+            font-size: 0.6rem;
+            position: absolute;
+            top: 3px;
+            left: 5px;
+            opacity: 0.8;
+        }
+
+        .element .symbol {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .element .name {
+            font-size: 0.5rem;
+            text-align: center;
+            opacity: 0.8;
+            max-width: 90%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Category Colors */
+        .alkali-metal { background: linear-gradient(135deg, #ff6b6b, #ee5a5a); }
+        .alkaline-earth { background: linear-gradient(135deg, #ffbe76, #ffa502); }
+        .transition-metal { background: linear-gradient(135deg, #ffd93d, #f9ca24); }
+        .post-transition { background: linear-gradient(135deg, #6ab04c, #badc58); }
+        .metalloid { background: linear-gradient(135deg, #00d9ff, #00a8ff); }
+        .nonmetal { background: linear-gradient(135deg, #a55eea, #8854d0); }
+        .halogen { background: linear-gradient(135deg, #fd79a8, #e84393); }
+        .noble-gas { background: linear-gradient(135deg, #00cec9, #00b894); }
+        .lanthanide { background: linear-gradient(135deg, #fdcb6e, #f39c12); }
+        .actinide { background: linear-gradient(135deg, #e17055, #d63031); }
+
+        .empty {
+            visibility: hidden;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: linear-gradient(135deg, #2d3436 0%, #1a1a2e 100%);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 90%;
+            position: relative;
+            animation: modalSlide 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @keyframes modalSlide {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #8892b0;
+            transition: color 0.3s ease;
+        }
+
+        .modal-close:hover {
+            color: #ff6b6b;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-element-symbol {
+            width: 120px;
+            height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+
+        .modal-element-symbol .atomic-number {
+            font-size: 0.9rem;
+            position: static;
+            opacity: 0.8;
+        }
+
+        .modal-info h2 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .modal-info .category {
+            color: #00d9ff;
+            font-size: 1rem;
+            text-transform: capitalize;
+        }
+
+        .modal-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .detail-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .detail-item .label {
+            font-size: 0.8rem;
+            color: #8892b0;
+            margin-bottom: 5px;
+        }
+
+        .detail-item .value {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .modal-description {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            line-height: 1.6;
+            color: #b2bec3;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 30px;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: #8892b0;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        @media (max-width: 1200px) {
+            .periodic-table {
+                grid-template-columns: repeat(18, minmax(45px, 1fr));
+            }
+        }
+
+        @media (max-width: 900px) {
+            .periodic-table {
+                grid-template-columns: repeat(9, 1fr);
+            }
+            
+            .modal-details {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .filter-section {
+                gap: 8px;
+            }
+            
+            .filter-btn {
+                padding: 8px 15px;
+                font-size: 0.8rem;
+            }
+            
+            .search-box input {
+                width: 100%;
+                max-width: 280px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Interactive Periodic Table</h1>
+        <p>Click on any element to learn more about it</p>
+    </header>
+
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search by name or symbol...">
+    </div>
+
+    <div class="filter-section">
+        <button class="filter-btn active" data-category="all">All</button>
+        <button class="filter-btn" data-category="alkali-metal">Alkali Metals</button>
+        <button class="filter-btn" data-category="alkaline-earth">Alkaline Earth</button>
+        <button class="filter-btn" data-category="transition-metal">Transition Metals</button>
+        <button class="filter-btn" data-category="post-transition">Post-Transition</button>
+        <button class="filter-btn" data-category="metalloid">Metalloids</button>
+        <button class="filter-btn" data-category="nonmetal">Nonmetals</button>
+        <button class="filter-btn" data-category="halogen">Halogens</button>
+        <button class="filter-btn" data-category="noble-gas">Noble Gases</button>
+    </div>
+
+    <div class="periodic-table" id="periodicTable"></div>
+
+    <div class="legend" id="legend"></div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" id="modal">
+            <span class="modal-close" id="modalClose">&times;</span>
+            <div class="modal-header">
+                <div class="modal-element-symbol" id="modalSymbol">
+                    <span class="atomic-number" id="modalAtomicNumber">1</span>
+                    <span id="modalSymbolText">H</span>
+                </div>
+                <div class="modal-info">
+                    <h2 id="modalName">Hydrogen</h2>
+                    <span class="category" id="modalCategory">Nonmetal</span>
+                </div>
+            </div>
+            <div class="modal-details">
+                <div class="detail-item">
+                    <div class="label">Atomic Number</div>
+                    <div class="value" id="modalAtomicNum">1</div>
+                </div>
+                <div class="detail-item">
+                    <div class="label">Atomic Mass</div>
+                    <div class="value" id="modalAtomicMass">1.008 u</div>
+                </div>
+                <div class="detail-item">
+                    <div class="label">Electron Configuration</div>
+                    <div class="value" id="modalElectronConfig">1s¹</div>
+                </div>
+                <div class="detail-item">
+                    <div class="label">Discovery Year</div>
+                    <div class="value" id="modalDiscovery">1766</div>
+                </div>
+                <div class="detail-item">
+                    <div class="label">Density</div>
+                    <div class="value" id="modalDensity">0.0899 g/L</div>
+                </div>
+                <div class="detail-item">
+                    <div class="label">Melting Point</div>
+                    <div class="value" id="modalMelting">-259.16°C</div>
+                </div>
+            </div>
+            <div class="modal-description" id="modalDescription">
+                Hydrogen is the lightest and most abundant element in the universe. It is a colorless, odorless, tasteless, non-toxic, nonmetallic, highly combustible diatomic gas.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Periodic Table Data
+        const elements = [
+            // Period 1
+            { number: 1, symbol: 'H', name: 'Hydrogen', mass: '1.008', category: 'nonmetal', config: '1s¹', discovery: 1766, density: '0.0899 g/L', melting: '-259.16°C', boiling: '-252.87°C', description: 'Hydrogen is the lightest and most abundant element in the universe. It is a colorless, odorless, tasteless, non-toxic, nonmetallic, highly combustible diatomic gas.', position: { row: 1, col: 1 } },
+            { number: 2, symbol: 'He', name: 'Helium', mass: '4.003', category: 'noble-gas', config: '1s²', discovery: 1868, density: '0.1785 g/L', melting: '-272.20°C', boiling: '-268.93°C', description: 'Helium is a colorless, odorless, tasteless, non-toxic, inert, monatomic gas. It has the lowest boiling and melting points among all elements.', position: { row: 1, col: 18 } },
+            
+            // Period 2
+            { number: 3, symbol: 'Li', name: 'Lithium', mass: '6.941', category: 'alkali-metal', config: '[He] 2s¹', discovery: 1817, density: '0.534 g/cm³', melting: '180.54°C', boiling: '1342°C', description: 'Lithium is a soft, silvery-white alkali metal. It is the lightest metal and the least dense solid element.', position: { row: 2, col: 1 } },
+            { number: 4, symbol: 'Be', name: 'Beryllium', mass: '9.012', category: 'alkaline-earth', config: '[He] 2s²', discovery: 1798, density: '1.85 g/cm³', melting: '1287°C', boiling: '2470°C', description: 'Beryllium is a steel-gray, strong, lightweight and brittle alkaline earth metal.', position: { row: 2, col: 2 } },
+            { number: 5, symbol: 'B', name: 'Boron', mass: '10.81', category: 'metalloid', config: '[He] 2s² 2p¹', discovery: 1808, density: '2.34 g/cm³', melting: '2075°C', boiling: '4000°C', description: 'Boron is a metalloid that occurs in small amounts in meteoroids. Chemically uncombined boron is not found naturally on Earth.', position: { row: 2, col: 13 } },
+            { number: 6, symbol: 'C', name: 'Carbon', mass: '12.01', category: 'nonmetal', config: '[He] 2s² 2p²', discovery: 'Ancient', density: '2.267 g/cm³', melting: '3550°C', boiling: '4027°C', description: 'Carbon is a nonmetallic element that is the basis of organic life. It has several allotropes including diamond, graphite, and fullerenes.', position: { row: 2, col: 14 } },
+            { number: 7, symbol: 'N', name: 'Nitrogen', mass: '14.01', category: 'nonmetal', config: '[He] 2s² 2p³', discovery: 1772, density: '1.251 g/L', melting: '-210.00°C', boiling: '-195.79°C', description: 'Nitrogen is a colorless, odorless, tasteless gas that makes up about 78% of Earth\'s atmosphere.', position: { row: 2, col: 15 } },
+            { number: 8, symbol: 'O', name: 'Oxygen', mass: '16.00', category: 'nonmetal', config: '[He] 2s² 2p⁴', discovery: 1774, density: '1.429 g/L', melting: '-218.79°C', boiling: '-182.96°C', description: 'Oxygen is a highly reactive nonmetal and oxidizing agent that readily forms oxides with most elements.', position: { row: 2, col: 16 } },
+            { number: 9, symbol: 'F', name: 'Fluorine', mass: '19.00', category: 'halogen', config: '[He] 2s² 2p⁵', discovery: 1886, density: '1.696 g/L', melting: '-219.67°C', boiling: '-188.11°C', description: 'Fluorine is the most electronegative element and is extremely reactive. It is a pale yellow diatomic gas.', position: { row: 2, col: 17 } },
+            { number: 10, symbol: 'Ne', name: 'Neon', mass: '20.18', category: 'noble-gas', config: '[He] 2s² 2p⁶', discovery: 1898, density: '0.9002 g/L', melting: '-248.59°C', boiling: '-246.08°C', description: 'Neon is a colorless, odorless, inert monatomic gas. It is known for its distinctive reddish-orange glow in neon signs.', position: { row: 2, col: 18 } },
+            
+            // Period 3
+            { number: 11, symbol: 'Na', name: 'Sodium', mass: '22.99', category: 'alkali-metal', config: '[Ne] 3s¹', discovery: 1807, density: '0.971 g/cm³', melting: '97.72°C', boiling: '883°C', description: 'Sodium is a soft, silvery-white, highly reactive metal. It is abundant in many minerals and is essential for life.', position: { row: 3, col: 1 } },
+            { number: 12, symbol: 'Mg', name: 'Magnesium', mass: '24.31', category: 'alkaline-earth', config: '[Ne] 3s²', discovery: 1755, density: '1.738 g/cm³', melting: '650°C', boiling: '1090°C', description: 'Magnesium is a shiny gray metal. It burns with a brilliant white light and is used in fireworks and flares.', position: { row: 3, col: 2 } },
+            { number: 13, symbol: 'Al', name: 'Aluminium', mass: '26.98', category: 'post-transition', config: '[Ne] 3s² 3p¹', discovery: 1825, density: '2.70 g/cm³', melting: '660.32°C', boiling: '2519°C', description: 'Aluminium is a silvery-white, soft, non-magnetic metal. It is the most abundant metal in Earth\'s crust.', position: { row: 3, col: 13 } },
+            { number: 14, symbol: 'Si', name: 'Silicon', mass: '28.09', category: 'metalloid', config: '[Ne] 3s² 3p²', discovery: 1824, density: '2.329 g/cm³', melting: '1414°C', boiling: '3265°C', description: 'Silicon is a hard, brittle crystalline solid with a blue-grey metallic luster. It is essential for electronics.', position: { row: 3, col: 14 } },
+            { number: 15, symbol: 'P', name: 'Phosphorus', mass: '30.97', category: 'nonmetal', config: '[Ne] 3s² 3p³', discovery: 1669, density: '1.82 g/cm³', melting: '44.15°C', boiling: '280.5°C', description: 'Phosphorus exists in several forms, including white, red, and black phosphorus. It is essential for life.', position: { row: 3, col: 15 } },
+            { number: 16, symbol: 'S', name: 'Sulfur', mass: '32.07', category: 'nonmetal', config: '[Ne] 3s² 3p⁴', discovery: 'Ancient', density: '2.07 g/cm³', melting: '115.21°C', boiling: '444.61°C', description: 'Sulfur is a bright yellow crystalline solid. It is abundant, multivalent, and nonmetallic.', position: { row: 3, col: 16 } },
+            { number: 17, symbol: 'Cl', name: 'Chlorine', mass: '35.45', category: 'halogen', config: '[Ne] 3s² 3p⁵', discovery: 1774, density: '3.2 g/L', melting: '-101.5°C', boiling: '-34.04°C', description: 'Chlorine is a yellow-green gas with a strong, distinctive odor. It is highly reactive and used for disinfection.', position: { row: 3, col: 17 } },
+            { number: 18, symbol: 'Ar', name: 'Argon', mass: '39.95', category: 'noble-gas', config: '[Ne] 3s² 3p⁶', discovery: 1894, density: '1.784 g/L', melting: '-189.35°C', boiling: '-185.85°C', description: 'Argon is a colorless, odorless, inert gas. It is the third most abundant gas in Earth\'s atmosphere.', position: { row: 3, col: 18 } },
+            
+            // Period 4
+            { number: 19, symbol: 'K', name: 'Potassium', mass: '39.10', category: 'alkali-metal', config: '[Ar] 4s¹', discovery: 1807, density: '0.862 g/cm³', melting: '63.38°C', boiling: '759°C', description: 'Potassium is a silvery-white metal that is soft enough to cut with a knife. It reacts violently with water.', position: { row: 4, col: 1 } },
+            { number: 20, symbol: 'Ca', name: 'Calcium', mass: '40.08', category: 'alkaline-earth', config: '[Ar] 4s²', discovery: 1808, density: '1.54 g/cm³', melting: '842°C', boiling: '1484°C', description: 'Calcium is a soft gray alkaline earth metal. It is essential for living organisms, particularly in bones.', position: { row: 4, col: 2 } },
+            { number: 21, symbol: 'Sc', name: 'Scandium', mass: '44.96', category: 'transition-metal', config: '[Ar] 3d¹ 4s²', discovery: 1879, density: '2.99 g/cm³', melting: '1541°C', boiling: '2836°C', description: 'Scandium is a silvery-white metallic d-block element. It is sometimes classified as a rare-earth metal.', position: { row: 4, col: 3 } },
+            { number: 22, symbol: 'Ti', name: 'Titanium', mass: '47.87', category: 'transition-metal', config: '[Ar] 3d² 4s²', discovery: 1791, density: '4.506 g/cm³', melting: '1668°C', boiling: '3287°C', description: 'Titanium is a lustrous transition metal with a silver color, low density, and high strength.', position: { row: 4, col: 4 } },
+            { number: 23, symbol: 'V', name: 'Vanadium', mass: '50.94', category: 'transition-metal', config: '[Ar] 3d³ 4s²', discovery: 1801, density: '6.11 g/cm³', melting: '1910°C', boiling: '3407°C', description: 'Vanadium is a hard, silvery-grey, malleable transition metal. It is used in steel alloys.', position: { row: 4, col: 5 } },
+            { number: 24, symbol: 'Cr', name: 'Chromium', mass: '52.00', category: 'transition-metal', config: '[Ar] 3d⁵ 4s¹', discovery: 1797, density: '7.19 g/cm³', melting: '1907°C', boiling: '2671°C', description: 'Chromium is a steely-grey, lustrous, hard, and brittle transition metal. It is used in stainless steel.', position: { row: 4, col: 6 } },
+            { number: 25, symbol: 'Mn', name: 'Manganese', mass: '54.94', category: 'transition-metal', config: '[Ar] 3d⁵ 4s²', discovery: 1774, density: '7.44 g/cm³', melting: '1246°C', boiling: '2061°C', description: 'Manganese is a silvery-gray metal that resembles iron. It is important for steel production.', position: { row: 4, col: 7 } },
+            { number: 26, symbol: 'Fe', name: 'Iron', mass: '55.85', category: 'transition-metal', config: '[Ar] 3d⁶ 4s²', discovery: 'Ancient', density: '7.874 g/cm³', melting: '1538°C', boiling: '2862°C', description: 'Iron is a metal that is very common in Earth\'s core. It is essential for life and used extensively in construction.', position: { row: 4, col: 8 } },
+            { number: 27, symbol: 'Co', name: 'Cobalt', mass: '58.93', category: 'transition-metal', config: '[Ar] 3d⁷ 4s²', discovery: 1735, density: '8.86 g/cm³', melting: '1495°C', boiling: '2927°C', description: 'Cobalt is a hard, lustrous, silver-gray metal. It is used in alloys and batteries.', position: { row: 4, col: 9 } },
+            { number: 28, symbol: 'Ni', name: 'Nickel', mass: '58.69', category: 'transition-metal', config: '[Ar] 3d⁸ 4s²', discovery: 1751, density: '8.91 g/cm³', melting: '1455°C', boiling: '2913°C', description: 'Nickel is a silvery-white lustrous metal with a slight golden tinge. It is corrosion-resistant.', position: { row: 4, col: 10 } },
+            { number: 29, symbol: 'Cu', name: 'Copper', mass: '63.55', category: 'transition-metal', config: '[Ar] 3d¹⁰ 4s¹', discovery: 'Ancient', density: '8.96 g/cm³', melting: '1084.62°C', boiling: '2562°C', description: 'Copper is a soft, malleable, and ductile metal with very high thermal and electrical conductivity.', position: { row: 4, col: 11 } },
+            { number: 30, symbol: 'Zn', name: 'Zinc', mass: '65.38', category: 'transition-metal', config: '[Ar] 3d¹⁰ 4s²', discovery: 1746, density: '7.13 g/cm³', melting: '419.53°C', boiling: '907°C', description: 'Zinc is a slightly brittle metal at room temperature with a blue-silvery appearance. It is used for galvanizing.', position: { row: 4, col: 12 } },
+            { number: 31, symbol: 'Ga', name: 'Gallium', mass: '69.72', category: 'post-transition', config: '[Ar] 3d¹⁰ 4s² 4p¹', discovery: 1875, density: '5.91 g/cm³', melting: '29.76°C', boiling: '2204°C', description: 'Gallium is a soft, silvery metal that melts at just above room temperature. It is used in semiconductors.', position: { row: 4, col: 13 } },
+            { number: 32, symbol: 'Ge', name: 'Germanium', mass: '72.63', category: 'metalloid', config: '[Ar] 3d¹⁰ 4s² 4p²', discovery: 1886, density: '5.323 g/cm³', melting: '938.25°C', boiling: '2833°C', description: 'Germanium is a lustrous, hard-brittle, grayish-white metalloid. It is important in semiconductor technology.', position: { row: 4, col: 14 } },
+            { number: 33, symbol: 'As', name: 'Arsenic', mass: '74.92', category: 'metalloid', config: '[Ar] 3d¹⁰ 4s² 4p³', discovery: 'Ancient', density: '5.727 g/cm³', melting: '817°C', boiling: '613°C', description: 'Arsenic is a metalloid that occurs in many minerals. It is toxic in large amounts.', position: { row: 4, col: 15 } },
+            { number: 34, symbol: 'Se', name: 'Selenium', mass: '78.97', category: 'nonmetal', config: '[Ar] 3d¹⁰ 4s² 4p⁴', discovery: 1817, density: '4.81 g/cm³', melting: '221°C', boiling: '685°C', description: 'Selenium is a nonmetal with properties between sulfur and tellurium. It is essential in small amounts for life.', position: { row: 4, col: 16 } },
+            { number: 35, symbol: 'Br', name: 'Bromine', mass: '79.90', category: 'halogen', config: '[Ar] 3d¹⁰ 4s² 4p⁵', discovery: 1826, density: '3.1028 g/cm³', melting: '-7.2°C', boiling: '58.8°C', description: 'Bromine is a fuming red-brown liquid at room temperature. It is the only nonmetallic element that is liquid.', position: { row: 4, col: 17 } },
+            { number: 36, symbol: 'Kr', name: 'Krypton', mass: '83.80', category: 'noble-gas', config: '[Ar] 3d¹⁰ 4s² 4p⁶', discovery: 1898, density: '3.75 g/L', melting: '-157.36°C', boiling: '-153.22°C', description: 'Krypton is a colorless, odorless, tasteless noble gas. It is used in lighting and photography.', position: { row: 4, col: 18 } },
+            
+            // Period 5
+            { number: 37, symbol: 'Rb', name: 'Rubidium', mass: '85.47', category: 'alkali-metal', config: '[Kr] 5s¹', discovery: 1861, density: '1.532 g/cm³', melting: '39.31°C', boiling: '688°C', description: 'Rubidium is a soft, silvery-white metallic element. It is highly reactive and ignites spontaneously in air.', position: { row: 5, col: 1 } },
+            { number: 38, symbol: 'Sr', name: 'Strontium', mass: '87.62', category: 'alkaline-earth', config: '[Kr] 5s²', discovery: 1790, density: '2.64 g/cm³', melting: '777°C', boiling: '1382°C', description: 'Strontium is a soft silver-white yellowish metallic element. It is used in fireworks for red colors.', position: { row: 5, col: 2 } },
+            { number: 39, symbol: 'Y', name: 'Yttrium', mass: '88.91', category: 'transition-metal', config: '[Kr] 4d¹ 5s²', discovery: 1794, density: '4.47 g/cm³', melting: '1522°C', boiling: '3345°C', description: 'Yttrium is a silvery-metallic transition metal. It is used in LEDs and superconductors.', position: { row: 5, col: 3 } },
+            { number: 40, symbol: 'Zr', name: 'Zirconium', mass: '91.22', category: 'transition-metal', config: '[Kr] 4d² 5s²', discovery: 1789, density: '6.52 g/cm³', melting: '1855°C', boiling: '4409°C', description: 'Zirconium is a lustrous, grey-white, strong transition metal. It is corrosion-resistant.', position: { row: 5, col: 4 } },
+            { number: 41, symbol: 'Nb', name: 'Niobium', mass: '92.91', category: 'transition-metal', config: '[Kr] 4d⁴ 5s¹', discovery: 1801, density: '8.57 g/cm³', melting: '2477°C', boiling: '4744°C', description: 'Niobium is a grey, crystalline, ductile transition metal. It is used in superalloys.', position: { row: 5, col: 5 } },
+            { number: 42, symbol: 'Mo', name: 'Molybdenum', mass: '95.95', category: 'transition-metal', config: '[Kr] 4d⁵ 5s¹', discovery: 1778, density: '10.22 g/cm³', melting: '2623°C', boiling: '4639°C', description: 'Molybdenum is a silvery-white metal with a high melting point. It is used in steel alloys.', position: { row: 5, col: 6 } },
+            { number: 43, symbol: 'Tc', name: 'Technetium', mass: '98', category: 'transition-metal', config: '[Kr] 4d⁵ 5s²', discovery: 1937, density: '11.5 g/cm³', melting: '2157°C', boiling: '4265°C', description: 'Technetium is a silvery-gray radioactive metal. It is the lightest element with no stable isotopes.', position: { row: 5, col: 7 } },
+            { number: 44, symbol: 'Ru', name: 'Ruthenium', mass: '101.1', category: 'transition-metal', config: '[Kr] 4d⁷ 5s¹', discovery: 1844, density: '12.37 g/cm³', melting: '2334°C', boiling: '4150°C', description: 'Ruthenium is a rare transition metal belonging to the platinum group. It is hard and corrosion-resistant.', position: { row: 5, col: 8 } },
+            { number: 45, symbol: 'Rh', name: 'Rhodium', mass: '102.9', category: 'transition-metal', config: '[Kr] 4d⁸ 5s¹', discovery: 1803, density: '12.41 g/cm³', melting: '1964°C', boiling: '3695°C', description: 'Rhodium is a rare, silvery-white, hard, corrosion-resistant transition metal. It is used in catalytic converters.', position: { row: 5, col: 9 } },
+            { number: 46, symbol: 'Pd', name: 'Palladium', mass: '106.4', category: 'transition-metal', config: '[Kr] 4d¹⁰', discovery: 1803, density: '12.02 g/cm³', melting: '1554.9°C', boiling: '2963°C', description: 'Palladium is a rare and lustrous silvery-white metal. It has the lowest melting point of the platinum group.', position: { row: 5, col: 10 } },
+            { number: 47, symbol: 'Ag', name: 'Silver', mass: '107.9', category: 'transition-metal', config: '[Kr] 4d¹⁰ 5s¹', discovery: 'Ancient', density: '10.5 g/cm³', melting: '961.78°C', boiling: '2162°C', description: 'Silver is a soft, white, lustrous transition metal with the highest electrical conductivity of any metal.', position: { row: 5, col: 11 } },
+            { number: 48, symbol: 'Cd', name: 'Cadmium', mass: '112.4', category: 'transition-metal', config: '[Kr] 4d¹⁰ 5s²', discovery: 1817, density: '8.69 g/cm³', melting: '321.07°C', boiling: '767°C', description: 'Cadmium is a soft, bluish-white metal. It is toxic and used in batteries.', position: { row: 5, col: 12 } },
+            { number: 49, symbol: 'In', name: 'Indium', mass: '114.8', category: 'post-transition', config: '[Kr] 4d¹⁰ 5s² 5p¹', discovery: 1863, density: '7.31 g/cm³', melting: '156.60°C', boiling: '2072°C', description: 'Indium is a silvery-white post-transition metal. It is soft and malleable, used in electronics.', position: { row: 5, col: 13 } },
+            { number: 50, symbol: 'Sn', name: 'Tin', mass: '118.7', category: 'post-transition', config: '[Kr] 4d¹⁰ 5s² 5p²', discovery: 'Ancient', density: '7.31 g/cm³', melting: '231.93°C', boiling: '2602°C', description: 'Tin is a silvery metal that is soft enough to cut with little force. It is used in coatings and alloys.', position: { row: 5, col: 14 } },
+            { number: 51, symbol: 'Sb', name: 'Antimony', mass: '121.8', category: 'metalloid', config: '[Kr] 4d¹⁰ 5s² 5p³', discovery: 'Ancient', density: '6.68 g/cm³', melting: '630.63°C', boiling: '1587°C', description: 'Antimony is a lustrous gray metalloid. It is used in flame retardants and alloys.', position: { row: 5, col: 15 } },
+            { number: 52, symbol: 'Te', name: 'Tellurium', mass: '127.6', category: 'metalloid', config: '[Kr] 4d¹⁰ 5s² 5p⁴', discovery: 1782, density: '6.24 g/cm³', melting: '449.51°C', boiling: '988°C', description: 'Tellurium is a brittle, mildly toxic, rare, silver-white metalloid. It is used in alloys.', position: { row: 5, col: 16 } },
+            { number: 53, symbol: 'I', name: 'Iodine', mass: '126.9', category: 'halogen', config: '[Kr] 4d¹⁰ 5s² 5p⁵', discovery: 1811, density: '4.93 g/cm³', melting: '113.7°C', boiling: '184.3°C', description: 'Iodine is a lustrous, purple-black non-metallic solid. It is essential for thyroid function.', position: { row: 5, col: 17 } },
+            { number: 54, symbol: 'Xe', name: 'Xenon', mass: '131.3', category: 'noble-gas', config: '[Kr] 4d¹⁰ 5s² 5p⁶', discovery: 1898, density: '5.9 g/L', melting: '-111.75°C', boiling: '-108.09°C', description: 'Xenon is a colorless, dense, odorless noble gas. It is used in lamps and as an anesthetic.', position: { row: 5, col: 18 } },
+            
+            // Period 6
+            { number: 55, symbol: 'Cs', name: 'Cesium', mass: '132.9', category: 'alkali-metal', config: '[Xe] 6s¹', discovery: 1860, density: '1.87 g/cm³', melting: '28.44°C', boiling: '671°C', description: 'Cesium is a soft, silvery-golden alkali metal. It is the most reactive of all metals.', position: { row: 6, col: 1 } },
+            { number: 56, symbol: 'Ba', name: 'Barium', mass: '137.3', category: 'alkaline-earth', config: '[Xe] 6s²', discovery: 1808, density: '3.51 g/cm³', melting: '727°C', boiling: '1897°C', description: 'Barium is a soft, silvery alkaline earth metal. It is used in medical imaging.', position: { row: 6, col: 2 } },
+            { number: 57, symbol: 'La', name: 'Lanthanum', mass: '138.9', category: 'lanthanide', config: '[Xe] 5d¹ 6s²', discovery: 1839, density: '6.15 g/cm³', melting: '920°C', boiling: '3464°C', description: 'Lanthanum is a soft, ductile, silvery-white metal. It is the prototype of the lanthanide series.', position: { row: 7, col: 4 } },
+            { number: 58, symbol: 'Ce', name: 'Cerium', mass: '140.1', category: 'lanthanide', config: '[Xe] 4f¹ 5d¹ 6s²', discovery: 1803, density: '6.77 g/cm³', melting: '795°C', boiling: '3443°C', description: 'Cerium is a soft, ductile, silvery-white metal. It is the most abundant rare-earth element.', position: { row: 7, col: 5 } },
+            { number: 59, symbol: 'Pr', name: 'Praseodymium', mass: '140.9', category: 'lanthanide', config: '[Xe] 4f³ 6s²', discovery: 1885, density: '6.77 g/cm³', melting: '931°C', boiling: '3520°C', description: 'Praseodymium is a soft, silvery, malleable metal. It is used in magnets and lasers.', position: { row: 7, col: 6 } },
+            { number: 60, symbol: 'Nd', name: 'Neodymium', mass: '144.2', category: 'lanthanide', config: '[Xe] 4f⁴ 6s²', discovery: 1885, density: '7.01 g/cm³', melting: '1021°C', boiling: '3074°C', description: 'Neodymium is a soft silvery metal. It is used in powerful permanent magnets.', position: { row: 7, col: 7 } },
+            { number: 61, symbol: 'Pm', name: 'Promethium', mass: '145', category: 'lanthanide', config: '[Xe] 4f⁵ 6s²', discovery: 1945, density: '7.26 g/cm³', melting: '1042°C', boiling: '3000°C', description: 'Promethium is a radioactive lanthanide. It has no stable isotopes.', position: { row: 7, col: 8 } },
+            { number: 62, symbol: 'Sm', name: 'Samarium', mass: '150.4', category: 'lanthanide', config: '[Xe] 4f⁶ 6s²', discovery: 1879, density: '7.52 g/cm³', melting: '1074°C', boiling: '1794°C', description: 'Samarium is a silvery metal. It is used in magnets and nuclear reactors.', position: { row: 7, col: 9 } },
+            { number: 63, symbol: 'Eu', name: 'Europium', mass: '152.0', category: 'lanthanide', config: '[Xe] 4f⁷ 6s²', discovery: 1901, density: '5.24 g/cm³', melting: '822°C', boiling: '1529°C', description: 'Europium is a moderately hard, silvery metal. It is used in phosphors for displays.', position: { row: 7, col: 10 } },
+            { number: 64, symbol: 'Gd', name: 'Gadolinium', mass: '157.3', category: 'lanthanide', config: '[Xe] 4f⁷ 5d¹ 6s²', discovery: 1880, density: '7.90 g/cm³', melting: '1313°C', boiling: '3273°C', description: 'Gadolinium is a silvery-white metal. It is used in MRI contrast agents.', position: { row: 7, col: 11 } },
+            { number: 65, symbol: 'Tb', name: 'Terbium', mass: '158.9', category: 'lanthanide', config: '[Xe] 4f⁹ 6s²', discovery: 1843, density: '8.23 g/cm³', melting: '1356°C', boiling: '3230°C', description: 'Terbium is a silvery rare-earth metal. It is used in green phosphors.', position: { row: 7, col: 12 } },
+            { number: 66, symbol: 'Dy', name: 'Dysprosium', mass: '162.5', category: 'lanthanide', config: '[Xe] 4f¹⁰ 6s²', discovery: 1886, density: '8.54 g/cm³', melting: '1412°C', boiling: '2567°C', description: 'Dysprosium is a silvery-white lanthanide metal. It is used in magnets and lasers.', position: { row: 7, col: 13 } },
+            { number: 67, symbol: 'Ho', name: 'Holmium', mass: '164.9', category: 'lanthanide', config: '[Xe] 4f¹¹ 6s²', discovery: 1878, density: '8.80 g/cm³', melting: '1474°C', boiling: '2700°C', description: 'Holmium is a soft, silvery, fairly corrosion-resistant metal. It has the highest magnetic moment.', position: { row: 7, col: 14 } },
+            { number: 68, symbol: 'Er', name: 'Erbium', mass: '167.3', category: 'lanthanide', config: '[Xe] 4f¹² 6s²', discovery: 1843, density: '9.07 g/cm³', melting: '1529°C', boiling: '2868°C', description: 'Erbium is a silvery-white soft metal. It is used in fiber optics and lasers.', position: { row: 7, col: 15 } },
+            { number: 69, symbol: 'Tm', name: 'Thulium', mass: '168.9', category: 'lanthanide', config: '[Xe] 4f¹³ 6s²', discovery: 1879, density: '9.32 g/cm³', melting: '1545°C', boiling: '1950°C', description: 'Thulium is a silvery-gray metal. It is the least abundant rare-earth element.', position: { row: 7, col: 16 } },
+            { number: 70, symbol: 'Yb', name: 'Ytterbium', mass: '173.0', category: 'lanthanide', config: '[Xe] 4f¹⁴ 6s²', discovery: 1878, density: '6.90 g/cm³', melting: '824°C', boiling: '1196°C', description: 'Ytterbium is a soft, malleable, silvery-white metal. It is used in stainless steel.', position: { row: 7, col: 17 } },
+            { number: 71, symbol: 'Lu', name: 'Lutetium', mass: '175.0', category: 'lanthanide', config: '[Xe] 4f¹⁴ 5d¹ 6s²', discovery: 1906, density: '9.84 g/cm³', melting: '1663°C', boiling: '3402°C', description: 'Lutetium is a silvery-white metal. It is the hardest and densest lanthanide.', position: { row: 7, col: 18 } },
+            { number: 72, symbol: 'Hf', name: 'Hafnium', mass: '178.5', category: 'transition-metal', config: '[Xe] 4f¹⁴ 5d² 6s²', discovery: 1923, density: '13.31 g/cm³', melting: '2233°C', boiling: '4603°C', description: 'Hafnium is a lustrous, silvery-gray metal. It is corrosion-resistant and used in nuclear reactors.', position: { row: 6, col: 4 } },
+            { number: 73, symbol: 'Ta', name: 'Tantalum', mass: '180.9', category: 'transition-metal', config: '[Xe] 4f¹⁴ 5d³ 6s²', discovery: 1802, density: '16.65 g/cm³', melting: '3017°C', boiling: '5458°C', description: 'Tantalum is a hard, blue-gray, lustrous transition metal. It is highly corrosion-resistant.', position: { row: 6, col: 5 } },
+            { number: 74, symbol: 'W', name: 'Tungsten', mass: '183.8', category: 'transition-metal', config: '[Xe] 4f¹⁴ 5d⁴ 6s²', discovery: 1783, density: '19.25 g/cm³', melting: '3422°C', boiling: '5555°C', description: 'Tungsten is a rare metal with the highest melting point of all elements. It is used in light bulb filaments.', position: { row: 6, col: 6 } },
+            { number: 75, symbol: 'Re', name: 'Rhenium', mass: '186.2', category: 'transition-metal', config: '[Xe] 4f¹⁴ 5d⁵ 6s²', discovery: 1925, density: '21.02 g/cm³', melting: '3186°C', boiling: '5596°C', description: 'Rhenium is a silvery-white, heavy, third-row transition metal. It has one of the highest boiling points.', position: { row: 6, col: 7 } },
+            { number: 76, symbol: 'Os', name: 'Osmium', mass: '190.2', category: 'transition-metal', config: '[Xe] 4f¹⁴ 5d⁶ 6s²', discovery: 1803, density: '22.59 g/cm³', melting: '3033°C', boiling: '5012°C', description: 'Osmium is a hard, brittle, blue-gray metal. It is the densest naturally occurring element.', position: { row: 6, col: 8 } },
+            { number: 77, symbol: 'Ir', name: 'Iridium', mass: '192.2', category: 'transition-metal', config: '[Xe] 4f¹⁴ 5d⁷ 6s²', discovery: 1803, density: '22.56 g/cm³', melting: '2446°C', boiling: '4428°C', description: 'Iridium is a very hard, brittle, silvery-white metal. It is the most corrosion-resistant metal.', position: { row: 6, col: 9 } },
+            { number: 78, symbol: 'Pt', name: 'Platinum', mass: '195.1', category: 'transition-metal', config: '[Xe] 4f¹⁴ 5d⁹ 6s¹', discovery: 1735, density: '21.45 g/cm³', melting: '1768.2°C', boiling: '3825°C', description: 'Platinum is a dense, malleable, ductile, precious, gray-white transition metal. It is used in jewelry.', position: { row: 6, col: 10 } },
+            { number: 79, symbol: 'Au', name: 'Gold', mass: '197.0', category: 'transition-metal', config: '[Xe] 4f¹⁴ 5d¹⁰ 6s¹', discovery: 'Ancient', density: '19.3 g/cm³', melting: '1064.18°C', boiling: '2856°C', description: 'Gold is a bright, slightly reddish-yellow, dense, soft, malleable, and ductile metal. It is highly valued.', position: { row: 6, col: 11 } },
+            { number: 80, symbol: 'Hg', name: 'Mercury', mass: '200.6', category: 'transition-metal', config: '[Xe] 4f¹⁴ 5d¹⁰ 6s²', discovery: 'Ancient', density: '13.53 g/cm³', melting: '-38.83°C', boiling: '356.73°C', description: 'Mercury is a heavy, silvery d-block metal. It is the only metallic element that is liquid at room temperature.', position: { row: 6, col: 12 } },
+            { number: 81, symbol: 'Tl', name: 'Thallium', mass: '204.4', category: 'post-transition', config: '[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p¹', discovery: 1861, density: '11.85 g/cm³', melting: '304°C', boiling: '1473°C', description: 'Thallium is a soft, gray post-transition metal. It is highly toxic.', position: { row: 6, col: 13 } },
+            { number: 82, symbol: 'Pb', name: 'Lead', mass: '207.2', category: 'post-transition', config: '[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p²', discovery: 'Ancient', density: '11.34 g/cm³', melting: '327.46°C', boiling: '1749°C', description: 'Lead is a heavy, soft, malleable, post-transition metal. It is toxic and was used in pipes.', position: { row: 6, col: 14 } },
+            { number: 83, symbol: 'Bi', name: 'Bismuth', mass: '209.0', category: 'post-transition', config: '[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p³', discovery: 1753, density: '9.78 g/cm³', melting: '271.4°C', boiling: '1564°C', description: 'Bismuth is a brittle metal with a pinkish tinge. It is the most diamagnetic natural element.', position: { row: 6, col: 15 } },
+            { number: 84, symbol: 'Po', name: 'Polonium', mass: '209', category: 'post-transition', config: '[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁴', discovery: 1898, density: '9.32 g/cm³', melting: '254°C', boiling: '962°C', description: 'Polonium is a rare, silvery-gray, highly radioactive metal. It is extremely toxic.', position: { row: 6, col: 16 } },
+            { number: 85, symbol: 'At', name: 'Astatine', mass: '210', category: 'halogen', config: '[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁵', discovery: 1940, density: '7 g/cm³', melting: '302°C', boiling: '337°C', description: 'Astatine is a radioactive nonmetal. It is the rarest naturally occurring element.', position: { row: 6, col: 17 } },
+            { number: 86, symbol: 'Rn', name: 'Radon', mass: '222', category: 'noble-gas', config: '[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁶', discovery: 1900, density: '9.73 g/L', melting: '-71°C', boiling: '-61.7°C', description: 'Radon is a radioactive, colorless, odorless, tasteless noble gas. It is a health hazard.', position: { row: 6, col: 18 } },
+            
+            // Period 7
+            { number: 87, symbol: 'Fr', name: 'Francium', mass: '223', category: 'alkali-metal', config: '[Rn] 7s¹', discovery: 1939, density: '1.87 g/cm³', melting: '27°C', boiling: '677°C', description: 'Francium is a highly radioactive alkali metal. It is extremely rare and has no stable isotopes.', position: { row: 7, col: 1 } },
+            { number: 88, symbol: 'Ra', name: 'Radium', mass: '226', category: 'alkaline-earth', config: '[Rn] 7s²', discovery: 1898, density: '5.5 g/cm³', melting: '700°C', boiling: '1737°C', description: 'Radium is a silvery-white alkaline earth metal. It is highly radioactive and glows in the dark.', position: { row: 7, col: 2 } },
+            { number: 89, symbol: 'Ac', name: 'Actinium', mass: '227', category: 'actinide', config: '[Rn] 6d¹ 7s²', discovery: 1899, density: '10.07 g/cm³', melting: '1050°C', boiling: '3200°C', description: 'Actinium is a soft, silvery-white radioactive metal. It is the prototype of the actinide series.', position: { row: 8, col: 4 } },
+            { number: 90, symbol: 'Th', name: 'Thorium', mass: '232.0', category: 'actinide', config: '[Rn] 6d² 7s²', discovery: 1828, density: '11.72 g/cm³', melting: '1750°C', boiling: '4788°C', description: 'Thorium is a weakly radioactive, silvery metal. It is used in nuclear reactors.', position: { row: 8, col: 5 } },
+            { number: 91, symbol: 'Pa', name: 'Protactinium', mass: '231.0', category: 'actinide', config: '[Rn] 5f² 6d¹ 7s²', discovery: 1913, density: '15.37 g/cm³', melting: '1572°C', boiling: '4027°C', description: 'Protactinium is a dense, silvery-gray metal. It is highly radioactive and rare.', position: { row: 8, col: 6 } },
+            { number: 92, symbol: 'U', name: 'Uranium', mass: '238.0', category: 'actinide', config: '[Rn] 5f³ 6d¹ 7s²', discovery: 1789, density: '18.95 g/cm³', melting: '1135°C', boiling: '4131°C', description: 'Uranium is a silvery-white metal. It is used as fuel in nuclear reactors and weapons.', position: { row: 8, col: 7 } },
+            { number: 93, symbol: 'Np', name: 'Neptunium', mass: '237', category: 'actinide', config: '[Rn] 5f⁴ 6d¹ 7s²', discovery: 1940, density: '20.45 g/cm³', melting: '644°C', boiling: '4000°C', description: 'Neptunium is a silvery metallic radioactive element. It is the first transuranium element.', position: { row: 8, col: 8 } },
+            { number: 94, symbol: 'Pu', name: 'Plutonium', mass: '244', category: 'actinide', config: '[Rn] 5f⁶ 7s²', discovery: 1940, density: '19.84 g/cm³', melting: '640°C', boiling: '3228°C', description: 'Plutonium is a silvery-gray actinide metal. It is used in nuclear weapons and reactors.', position: { row: 8, col: 9 } },
+            { number: 95, symbol: 'Am', name: 'Americium', mass: '243', category: 'actinide', config: '[Rn] 5f⁷ 7s²', discovery: 1944, density: '13.69 g/cm³', melting: '1176°C', boiling: '2011°C', description: 'Americium is a silvery-white radioactive metal. It is used in smoke detectors.', position: { row: 8, col: 10 } },
+            { number: 96, symbol: 'Cm', name: 'Curium', mass: '247', category: 'actinide', config: '[Rn] 5f⁷ 6d¹ 7s²', discovery: 1944, density: '13.51 g/cm³', melting: '1345°C', boiling: '3110°C', description: 'Curium is a silvery-white, hard, dense, radioactive metal. It is named after Marie Curie.', position: { row: 8, col: 11 } },
+            { number: 97, symbol: 'Bk', name: 'Berkelium', mass: '247', category: 'actinide', config: '[Rn] 5f⁹ 7s²', discovery: 1949, density: '14.79 g/cm³', melting: '1050°C', boiling: '2627°C', description: 'Berkelium is a silvery-white radioactive metal. It is produced in nuclear reactors.', position: { row: 8, col: 12 } },
+            { number: 98, symbol: 'Cf', name: 'Californium', mass: '251', category: 'actinide', config: '[Rn] 5f¹⁰ 7s²', discovery: 1950, density: '15.1 g/cm³', melting: '900°C', boiling: '1743°C', description: 'Californium is a silvery-white actinide metal. It is a strong neutron emitter.', position: { row: 8, col: 13 } },
+            { number: 99, symbol: 'Es', name: 'Einsteinium', mass: '252', category: 'actinide', config: '[Rn] 5f¹¹ 7s²', discovery: 1952, density: '8.84 g/cm³', melting: '860°C', boiling: '1000°C', description: 'Einsteinium is a synthetic element. It is named after Albert Einstein.', position: { row: 8, col: 14 } },
+            { number: 100, symbol: 'Fm', name: 'Fermium', mass: '257', category: 'actinide', config: '[Rn] 5f¹² 7s²', discovery: 1952, density: 'N/A', melting: '1527°C', boiling: 'N/A', description: 'Fermium is a synthetic element. It is named after Enrico Fermi.', position: { row: 8, col: 15 } },
+            { number: 101, symbol: 'Md', name: 'Mendelevium', mass: '258', category: 'actinide', config: '[Rn] 5f¹³ 7s²', discovery: 1955, density: 'N/A', melting: '827°C', boiling: 'N/A', description: 'Mendelevium is a synthetic element. It is named after Dmitri Mendeleev.', position: { row: 8, col: 16 } },
+            { number: 102, symbol: 'No', name: 'Nobelium', mass: '259', category: 'actinide', config: '[Rn] 5f¹⁴ 7s²', discovery: 1958, density: 'N/A', melting: '827°C', boiling: 'N/A', description: 'Nobelium is a synthetic element. It is named after Alfred Nobel.', position: { row: 8, col: 17 } },
+            { number: 103, symbol: 'Lr', name: 'Lawrencium', mass: '266', category: 'actinide', config: '[Rn] 5f¹⁴ 7s² 7p¹', discovery: 1961, density: 'N/A', melting: '1627°C', boiling: 'N/A', description: 'Lawrencium is a synthetic element. It is named after Ernest O. Lawrence.', position: { row: 8, col: 18 } },
+            { number: 104, symbol: 'Rf', name: 'Rutherfordium', mass: '267', category: 'transition-metal', config: '[Rn] 5f¹⁴ 6d² 7s²', discovery: 1964, density: '23.2 g/cm³', melting: '2100°C', boiling: '5500°C', description: 'Rutherfordium is a synthetic radioactive element. It is named after Ernest Rutherford.', position: { row: 7, col: 4 } },
+            { number: 105, symbol: 'Db', name: 'Dubnium', mass: '268', category: 'transition-metal', config: '[Rn] 5f¹⁴ 6d³ 7s²', discovery: 1967, density: '29.3 g/cm³', melting: 'N/A', boiling: 'N/A', description: 'Dubnium is a synthetic radioactive element. It is named after Dubna, Russia.', position: { row: 7, col: 5 } },
+            { number: 106, symbol: 'Sg', name: 'Seaborgium', mass: '269', category: 'transition-metal', config: '[Rn] 5f¹⁴ 6d⁴ 7s²', discovery: 1974, density: '35 g/cm³', melting: 'N/A', boiling: 'N/A', description: 'Seaborgium is a synthetic element. It is named after Glenn T. Seaborg.', position: { row: 7, col: 6 } },
+            { number: 107, symbol: 'Bh', name: 'Bohrium', mass: '270', category: 'transition-metal', config: '[Rn] 5f¹⁴ 6d⁵ 7s²', discovery: 1981, density: '37.1 g/cm³', melting: 'N/A', boiling: 'N/A', description: 'Bohrium is a synthetic element. It is named after Niels Bohr.', position: { row: 7, col: 7 } },
+            { number: 108, symbol: 'Hs', name: 'Hassium', mass: '277', category: 'transition-metal', config: '[Rn] 5f¹⁴ 6d⁶ 7s²', discovery: 1984, density: '40.7 g/cm³', melting: 'N/A', boiling: 'N/A', description: 'Hassium is a synthetic element. It is named after Hesse, Germany.', position: { row: 7, col: 8 } },
+            { number: 109, symbol: 'Mt', name: 'Meitnerium', mass: '278', category: 'transition-metal', config: '[Rn] 5f¹⁴ 6d⁷ 7s²', discovery: 1982, density: '37.4 g/cm³', melting: 'N/A', boiling: 'N/A', description: 'Meitnerium is a synthetic element. It is named after Lise Meitner.', position: { row: 7, col: 9 } },
+            { number: 110, symbol: 'Ds', name: 'Darmstadtium', mass: '281', category: 'transition-metal', config: '[Rn] 5f¹⁴ 6d⁸ 7s²', discovery: 1994, density: '34.8 g/cm³', melting: 'N/A', boiling: 'N/A', description: 'Darmstadtium is a synthetic element. It is named after Darmstadt, Germany.', position: { row: 7, col: 10 } },
+            { number: 111, symbol: 'Rg', name: 'Roentgenium', mass: '282', category: 'transition-metal', config: '[Rn] 5f¹⁴ 6d⁹ 7s²', discovery: 1994, density: '28.7 g/cm³', melting: 'N/A', boiling: 'N/A', description: 'Roentgenium is a synthetic element. It is named after Wilhelm Röntgen.', position: { row: 7, col: 11 } },
+            { number: 112, symbol: 'Cn', name: 'Copernicium', mass: '285', category: 'transition-metal', config: '[Rn] 5f¹⁴ 6d¹⁰ 7s²', discovery: 1996, density: '23.7 g/cm³', melting: 'N/A', boiling: 'N/A', description: 'Copernicium is a synthetic element. It is named after Nicolaus Copernicus.', position: { row: 7, col: 12 } },
+            { number: 113, symbol: 'Nh', name: 'Nihonium', mass: '286', category: 'post-transition', config: '[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p¹', discovery: 2004, density: '16 g/cm³', melting: '430°C', boiling: '1100°C', description: 'Nihonium is a synthetic element. It is named after Japan (Nihon).', position: { row: 7, col: 13 } },
+            { number: 114, symbol: 'Fl', name: 'Flerovium', mass: '289', category: 'post-transition', config: '[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p²', discovery: 1998, density: '14 g/cm³', melting: 'N/A', boiling: 'N/A', description: 'Flerovium is a synthetic element. It is named after Georgy Flyorov.', position: { row: 7, col: 14 } },
+            { number: 115, symbol: 'Mc', name: 'Moscovium', mass: '290', category: 'post-transition', config: '[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p³', discovery: 2003, density: '13.5 g/cm³', melting: '400°C', boiling: '1100°C', description: 'Moscovium is a synthetic element. It is named after Moscow, Russia.', position: { row: 7, col: 15 } },
+            { number: 116, symbol: 'Lv', name: 'Livermorium', mass: '293', category: 'post-transition', config: '[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁴', discovery: 2000, density: '12.9 g/cm³', melting: '430°C', boiling: '800°C', description: 'Livermorium is a synthetic element. It is named after Lawrence Livermore National Laboratory.', position: { row: 7, col: 16 } },
+            { number: 117, symbol: 'Ts', name: 'Tennessine', mass: '294', category: 'halogen', config: '[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁵', discovery: 2010, density: '7.2 g/cm³', melting: '450°C', boiling: '610°C', description: 'Tennessine is a synthetic element. It is named after Tennessee, USA.', position: { row: 7, col: 17 } },
+            { number: 118, symbol: 'Og', name: 'Oganesson', mass: '294', category: 'noble-gas', config: '[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁶', discovery: 2002, density: '13.65 g/cm³', melting: 'N/A', boiling: '350°C', description: 'Oganesson is a synthetic element. It is named after Yuri Oganessian.', position: { row: 7, col: 18 } }
+        ];
+
+        // DOM Elements
+        const periodicTable = document.getElementById('periodicTable');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalClose = document.getElementById('modalClose');
+        const searchInput = document.getElementById('searchInput');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const legend = document.getElementById('legend');
+
+        // Category colors for legend
+        const categoryColors = {
+            'alkali-metal': '#ff6b6b',
+            'alkaline-earth': '#ffbe76',
+            'transition-metal': '#ffd93d',
+            'post-transition': '#6ab04c',
+            'metalloid': '#00d9ff',
+            'nonmetal': '#a55eea',
+            'halogen': '#fd79a8',
+            'noble-gas': '#00cec9',
+            'lanthanide': '#fdcb6e',
+            'actinide': '#e17055'
+        };
+
+        const categoryNames = {
+            'alkali-metal': 'Alkali Metal',
+            'alkaline-earth': 'Alkaline Earth',
+            'transition-metal': 'Transition Metal',
+            'post-transition': 'Post-Transition',
+            'metalloid': 'Metalloid',
+            'nonmetal': 'Nonmetal',
+            'halogen': 'Halogen',
+            'noble-gas': 'Noble Gas',
+            'lanthanide': 'Lanthanide',
+            'actinide': 'Actinide'
+        };
+
+        // Create legend
+        function createLegend() {
+            Object.keys(categoryColors).forEach(category => {
+                const legendItem = document.createElement('div');
+                legendItem.className = 'legend-item';
+                legendItem.innerHTML = `
+                    <div class="legend-color" style="background: ${categoryColors[category]}"></div>
+                    <span>${categoryNames[category]}</span>
+                `;
+                legend.appendChild(legendItem);
+            });
+        }
+
+        // Render periodic table
+        function renderTable(filteredElements = elements) {
+            periodicTable.innerHTML = '';
+            
+            // Create grid for 7 periods + 2 for lanthanides/actinides
+            const grid = Array(18 * 9).fill(null);
+            
+            filteredElements.forEach(element => {
+                const index = (element.position.row - 1) * 18 + (element.position.col - 1);
+                grid[index] = element;
+            });
+
+            grid.forEach((element, index) => {
+                const cell = document.createElement('div');
+                
+                if (element) {
+                    cell.className = `element ${element.category}`;
+                    cell.innerHTML = `
+                        <span class="atomic-number">${element.number}</span>
+                        <span class="symbol">${element.symbol}</span>
+                        <span class="name">${element.name}</span>
+                    `;
+                    cell.addEventListener('click', () => openModal(element));
+                } else {
+                    cell.className = 'element empty';
+                }
+                
+                periodicTable.appendChild(cell);
+            });
+        }
+
+        // Open modal
+        function openModal(element) {
+            document.getElementById('modalAtomicNumber').textContent = element.number;
+            document.getElementById('modalSymbolText').textContent = element.symbol;
+            document.getElementById('modalName').textContent = element.name;
+            document.getElementById('modalCategory').textContent = categoryNames[element.category];
+            document.getElementById('modalAtomicNum').textContent = element.number;
+            document.getElementById('modalAtomicMass').textContent = `${element.mass} u`;
+            document.getElementById('modalElectronConfig').textContent = element.config;
+            document.getElementById('modalDiscovery').textContent = element.discovery;
+            document.getElementById('modalDensity').textContent = element.density;
+            document.getElementById('modalMelting').textContent = element.melting;
+            document.getElementById('modalDescription').textContent = element.description;
+            
+            const modalSymbol = document.getElementById('modalSymbol');
+            modalSymbol.className = `modal-element-symbol ${element.category}`;
+            
+            modalOverlay.classList.add('active');
+        }
+
+        // Close modal
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+        }
+
+        // Filter elements
+        let currentFilter = 'all';
+        let searchQuery = '';
+
+        function filterElements() {
+            let filtered = elements;
+            
+            if (currentFilter !== 'all') {
+                filtered = filtered.filter(el => el.category === currentFilter);
+            }
+            
+            if (searchQuery) {
+                const query = searchQuery.toLowerCase();
+                filtered = filtered.filter(el => 
+                    el.name.toLowerCase().includes(query) || 
+                    el.symbol.toLowerCase().includes(query)
+                );
+            }
+            
+            renderTable(filtered);
+        }
+
+        // Event Listeners
+        modalClose.addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                closeModal();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.category;
+                filterElements();
+            });
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            filterElements();
+        });
+
+        // Initialize
+        createLegend();
+        renderTable();
+    </script>
+</body>
+</html>
